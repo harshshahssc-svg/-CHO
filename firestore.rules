@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function owner() { return signedIn() && request.auth.token.email == 'YOUR_GMAIL@gmail.com' && request.auth.token.email_verified; }
+    match /users/{u} {
+      allow read: if owner() || (signedIn() && request.auth.uid == u);
+      allow create, update: if signedIn() && request.auth.uid == u && request.resource.data.email == request.auth.token.email;
+      allow delete: if signedIn() && request.auth.uid == u;
+    }
+    match /plays/{p} {
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow read, delete: if owner() || (signedIn() && resource.data.uid == request.auth.uid);
+    }
+  }
+}
